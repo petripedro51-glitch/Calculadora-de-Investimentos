@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de Investimentos</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #080a2b;
+            --box-bg: rgba(13, 17, 54, 0.85);
+            --gold: #d4af37;
+            --green: #22c55e;
+            --red: #ef4444;
+            --text-light: #f8fafc;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 20px;
+
+            /* Fundo com Grid Técnico e Gradiente de Luz */
+            background-color: #05071e;
+            background-image: 
+                radial-gradient(circle at 50% 40%, rgba(212, 175, 55, 0.08) 0%, transparent 60%),
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+        }
+        /* Top Bar: Seletor de Idiomas */
+        .top-bar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            max-width: 1200px;
+            margin: 0 auto 15px auto;
+            width: 100%;
+        }
+
+        .lang-btn {
+            background: #0d1136;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 5px 12px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85rem;
+            transition: 0.2s;
+        }
+
+        .lang-btn:hover, .lang-btn.active {
+            background: var(--gold);
+            color: var(--bg-dark);
+        }
+
+        header#cabecalho {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 15px; /* Espaço entre a logo e o texto */
+        }
+
+        .logo-img {
+            width: 48px; /* Ajuste o tamanho da logo conforme necessário */
+            height: 48px;
+            object-fit: contain;
+            border-radius: 4px; /* Mantém o estilo quadrado com leve suavização */
+            border: 1px solid var(--gold); /* Moldura fina dourada opcional para destacar */
+        }
+
+        header#cabecalho h1 {
+            color: var(--gold);
+            font-size: 1.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        main#menu {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 20px;
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .boxIn {
+            background: var(--box-bg);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            padding: 20px;
+            border-radius: 4px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .boxIn h2 {
+            color: var(--gold);
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            border-bottom: 2px solid var(--gold);
+            padding-bottom: 5px;
+        }
+
+        #containerGraf { grid-column: 1 / 2; }
+        #containerForm { grid-column: 2 / 3; }
+
+        .form-group { margin-bottom: 15px; }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: #cbd5e1;
+        }
+
+        .form-group small {
+            display: block;
+            color: #94a3b8;
+            font-size: 0.75rem;
+            margin-bottom: 5px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            background: #0d1136;
+            border: 1px solid #334155;
+            color: #fff;
+            font-size: 1rem;
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .form-group input:focus { border-color: var(--gold); }
+
+        button.btn-calcular {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #15803d, var(--green));
+            color: white;
+            font-weight: bold;
+            border: none;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.2s;
+        }
+
+        button.btn-calcular:hover { opacity: 0.9; }
+
+        /* Gaveta Lateral (Aside) */
+        aside#containerInfo {
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 340px;
+            height: 100%;
+            background: rgba(8, 10, 43, 0.95);
+            border-left: 2px solid var(--gold);
+            z-index: 10;
+            transform: translateX(100%);
+            transition: transform 0.3s ease-in-out;
+            visibility: hidden;
+        }
+
+        aside#containerInfo.ativo {
+            transform: translateX(0);
+            visibility: visible;
+        }
+
+        #containerInfo p { line-height: 1.8; font-size: 0.95rem; }
+        #containerInfo strong { color: var(--gold); }
+
+        footer#rodape {
+            text-align: center;
+            margin-top: 30px;
+            padding: 10px;
+            font-size: 0.85rem;
+            color: #94a3b8;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        footer#rodape strong { color: var(--gold); }
+
+        @media (max-width: 900px) {
+            main#menu { grid-template-columns: 1fr; }
+            #containerForm { grid-column: 1 / 2; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Botões de Idioma -->
+    <div class="top-bar">
+        <button class="lang-btn active" onclick="alterarIdioma('pt')">PT-BR 🇧🇷</button>
+        <button class="lang-btn" onclick="alterarIdioma('en')">EN 🇺🇸</button>
+        <button class="lang-btn" onclick="alterarIdioma('de')">DE 🇩🇪</button>
+    </div>
+
+    <header id="cabecalho">
+        <div class="brand-container">
+            <img src="logomarca.jpeg" alt="Logo Calculadora de Investimentos" class="logo-img">
+            <h1 id="txt-titulo">Calculadora de Investimentos</h1>
+        </div>
+    </header>
+
+    <main id="menu">
+        <section id="containerGraf" class="boxIn">
+            <h2 id="txt-sub-grafico">Evolução Patrimonial</h2>
+            <div id="grafico">
+                <canvas id="graficoCanvas"></canvas>
+            </div>
+        </section>
+
+        <article id="containerForm" class="boxIn">
+            <h2 id="txt-sub-form">Parâmetros</h2>
+            <form id="formulario">
+                <div class="form-group">
+                    <label id="lbl-salario" for="valorSalario">Valor do Salário Bruto (R$):</label>
+                    <input type="number" id="valorSalario" placeholder="Ex: 3000" min="1" required>
+                </div>
+
+                <div class="form-group">
+                    <label id="lbl-taxa" for="taxaJuros">Rendimento Estimado ao Mês (%):</label>
+                    <small id="txt-dica-taxa">Ex: Poupança ~0.5%, Renda Fixa ~0.9% ao mês. Max: 20%.</small>
+                    <input type="number" id="taxaJuros" step="0.01" min="0" max="20" placeholder="Ex: 0.8" required>
+                </div>
+
+                <div class="form-group">
+                    <label id="lbl-objetivo" for="nomeObjetivo">Objetivo de Compra:</label>
+                    <input type="text" id="nomeObjetivo" placeholder="Ex: Moto, Computer, Reise" required>
+                </div>
+
+                <div class="form-group">
+                    <label id="lbl-custo" for="custoObjetivo">Valor do Objetivo (R$):</label>
+                    <input type="number" id="custoObjetivo" placeholder="Ex: 15000" min="1" required>
+                </div>
+
+                <button type="button" class="btn-calcular" id="btn-calc" onclick="calcularInvestimento()">Calcular & Gerar Gráfico</button>
+            </form>
+        </article>
+
+        <aside id="containerInfo" class="boxIn">
+            <button onclick="fecharGaveta()" style="background:none; border:none; color:var(--red); float:right; cursor:pointer; font-weight:bold;">✖ FECHAR</button>
+            <h2 id="txt-sub-resumo">Resumo da Estratégia</h2>
+            <p>
+                <span id="txt-regra-divisao"><strong>Divisão do Salário (Regra 30/30/40):</strong></span><br><br>
+                📈 <span id="txt-inv-label">Investimento (30%):</span> R$ <strong id="valorInvestimento">0,00</strong><br>
+                💸 <span id="txt-gasto-label">Gastos Livres (30%):</span> R$ <strong id="valorGasto">0,00</strong><br>
+                🛡️ <span id="txt-reserva-label">Reserva/Guardado (40%):</span> R$ <strong id="valorGuardado">0,00</strong><br><br>
+                ⏳ <span id="txt-tempo-label">Tempo Estimado:</span> <strong id="tempoPrevisto">0</strong> <span id="txt-meses-label">meses</span>.
+            </p>
+        </aside>
+    </main>
+
+    <footer id="rodape">
+        <p><span id="txt-dev-por">Desenvolvido por</span> <strong>Pedro Henrique Petri Nascimento</strong></p>
+    </footer>
+
+    <script>
+        let meuGrafico = null;
+        let idiomaAtual = 'pt';
+
+        // Dicionário de Traduções (PT, EN, DE)
+        const traducoes = {
+            pt: {
+                titulo: "Calculadora de Investimentos",
+                subGrafico: "Evolução Patrimonial",
+                subForm: "Parâmetros",
+                lblSalario: "Valor do Salário Bruto (R$):",
+                lblTaxa: "Rendimento Estimado ao Mês (%):",
+                dicaTaxa: "Ex: Poupança ~0.5%, Renda Fixa ~0.9% ao mês. Max: 20%.",
+                lblObjetivo: "Objetivo de Compra:",
+                lblCusto: "Valor do Objetivo (R$):",
+                btnCalc: "Calcular & Gerar Gráfico",
+                subResumo: "Resumo da Estratégia",
+                regraDivisao: "Divisão do Salário (Regra 30/30/40):",
+                invLabel: "Investimento (30%):",
+                gastoLabel: "Gastos Livres (30%):",
+                reservaLabel: "Reserva/Guardado (40%):",
+                tempoLabel: "Tempo Estimado:",
+                mesesLabel: "meses",
+                devPor: "Desenvolvido por",
+                erroTaxa: "Por favor, insira uma taxa de rendimento realista (entre 0% e 20% ao mês)!"
+            },
+            en: {
+                titulo: "Investment Calculator",
+                subGrafico: "Wealth Growth",
+                subForm: "Parameters",
+                lblSalario: "Gross Monthly Salary ($):",
+                lblTaxa: "Estimated Monthly Yield (%):",
+                dicaTaxa: "Ex: Savings ~0.5%, Fixed Income ~0.9% per month. Max: 20%.",
+                lblObjetivo: "Purchase Goal:",
+                lblCusto: "Goal Value ($):",
+                btnCalc: "Calculate & Generate Chart",
+                subResumo: "Strategy Summary",
+                regraDivisao: "Salary Split (30/30/40 Rule):",
+                invLabel: "Investment (30%):",
+                gastoLabel: "Free Expenses (30%):",
+                reservaLabel: "Emergency Fund (40%):",
+                tempoLabel: "Estimated Time:",
+                mesesLabel: "months",
+                devPor: "Developed by",
+                erroTaxa: "Please enter a realistic monthly yield rate (between 0% and 20%)!"
+            },
+            de: {
+                titulo: "Investitionsrechner",
+                subGrafico: "Vermögensentwicklung",
+                subForm: "Parameter",
+                lblSalario: "Bruttomonatsgehalt (€):",
+                lblTaxa: "Geschätzte monatliche Rendite (%):",
+                dicaTaxa: "Z.B. Sparkonto ~0.5%, Festgeld ~0.9% pro Monat. Max: 20%.",
+                lblObjetivo: "Kaufziel:",
+                lblCusto: "Zielwert (€):",
+                btnCalc: "Berechnen & Diagramm Erstellen",
+                subResumo: "Strategieübersicht",
+                regraDivisao: "Gehaltsaufteilung (30/30/40 Regel):",
+                invLabel: "Investition (30%):",
+                gastoLabel: "Freie Ausgaben (30%):",
+                reservaLabel: "Notfallreserve (40%):",
+                tempoLabel: "Geschätzte Zeit:",
+                mesesLabel: "Monate",
+                devPor: "Entwickelt von",
+                erroTaxa: "Bitte geben Sie eine realistische monatliche Rendite ein (zwischen 0% und 20%)!"
+            }
+        };
+
+        function alterarIdioma(lang) {
+            idiomaAtual = lang;
+            const t = traducoes[lang];
+
+            document.getElementById('txt-titulo').innerText = t.titulo;
+            document.getElementById('txt-sub-grafico').innerText = t.subGrafico;
+            document.getElementById('txt-sub-form').innerText = t.subForm;
+            document.getElementById('lbl-salario').innerText = t.lblSalario;
+            document.getElementById('lbl-taxa').innerText = t.lblTaxa;
+            document.getElementById('txt-dica-taxa').innerText = t.dicaTaxa;
+            document.getElementById('lbl-objetivo').innerText = t.lblObjetivo;
+            document.getElementById('lbl-custo').innerText = t.lblCusto;
+            document.getElementById('btn-calc').innerText = t.btnCalc;
+            document.getElementById('txt-sub-resumo').innerText = t.subResumo;
+            document.getElementById('txt-regra-divisao').innerText = t.regraDivisao;
+            document.getElementById('txt-inv-label').innerText = t.invLabel;
+            document.getElementById('txt-gasto-label').innerText = t.gastoLabel;
+            document.getElementById('txt-reserva-label').innerText = t.reservaLabel;
+            document.getElementById('txt-tempo-label').innerText = t.tempoLabel;
+            document.getElementById('txt-meses-label').innerText = t.mesesLabel;
+            document.getElementById('txt-dev-por').innerText = t.devPor;
+
+            // Destacar botão ativo
+            document.querySelectorAll('.lang-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+
+        function calcularInvestimento() {
+            const salario = parseFloat(document.getElementById('valorSalario').value);
+            const taxaInput = parseFloat(document.getElementById('taxaJuros').value);
+            const meta = parseFloat(document.getElementById('custoObjetivo').value);
+
+            // Validação de segurança para rendimento irreal
+            if (isNaN(taxaInput) || taxaInput < 0 || taxaInput > 20) {
+                alert(traducoes[idiomaAtual].erroTaxa);
+                return;
+            }
+
+            if (!salario || !meta) {
+                alert("Preencha os valores corretamente!");
+                return;
+            }
+
+            const taxa = taxaInput / 100;
+            const investimentoMensal = salario * 0.30;
+            const gastoMensal = salario * 0.30;
+            const guardadoMensal = salario * 0.40;
+
+            document.getElementById('valorInvestimento').innerText = investimentoMensal.toFixed(2);
+            document.getElementById('valorGasto').innerText = gastoMensal.toFixed(2);
+            document.getElementById('valorGuardado').innerText = guardadoMensal.toFixed(2);
+
+            let saldoInvestido = 0;
+            let saldoGuardado = 0;
+            let meses = 0;
+
+            let labelsMeses = [];
+            let dadosInvestimento = [];
+            let dadosGuardado = [];
+            let dadosMeta = [];
+
+            while (saldoInvestido < meta && meses < 360) {
+                meses++;
+                saldoInvestido = (saldoInvestido + investimentoMensal) * (1 + taxa);
+                saldoGuardado += guardadoMensal;
+
+                labelsMeses.push(`${traducoes[idiomaAtual].mesesLabel} ${meses}`);
+                dadosInvestimento.push(saldoInvestido.toFixed(2));
+                dadosGuardado.push(saldoGuardado.toFixed(2));
+                dadosMeta.push(meta);
+            }
+
+            document.getElementById('tempoPrevisto').innerText = meses;
+            document.getElementById('containerInfo').classList.add('ativo');
+
+            gerarGrafico(labelsMeses, dadosInvestimento, dadosGuardado, dadosMeta);
+        }
+
+        function fecharGaveta() {
+            document.getElementById('containerInfo').classList.remove('ativo');
+        }
+
+        function gerarGrafico(labels, dadosInv, dadosGuard, dadosMeta) {
+            const ctx = document.getElementById('graficoCanvas').getContext('2d');
+            if (meuGrafico) { meuGrafico.destroy(); }
+
+            meuGrafico = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Meta / Goal / Ziel',
+                            data: dadosMeta,
+                            borderColor: '#ef4444',
+                            borderDash: [5, 5],
+                            fill: false
+                        },
+                        {
+                            label: 'Investimento (Com Juros)',
+                            data: dadosInv,
+                            borderColor: '#22c55e',
+                            backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                            fill: true
+                        },
+                        {
+                            label: 'Guardado (Sem Juros)',
+                            data: dadosGuard,
+                            borderColor: '#d4af37',
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { labels: { color: '#f8fafc' } } },
+                    scales: {
+                        x: { ticks: { color: '#cbd5e1' } },
+                        y: { ticks: { color: '#cbd5e1' } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
